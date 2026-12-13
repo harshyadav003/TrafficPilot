@@ -2,6 +2,14 @@
 import "dotenv/config";
 import { CircuitBreaker } from "./circuitBreaker.js";
 
+const HEALTH_INTERVAL = Number(
+  process.env.HEALTH_CHECK_INTERVAL || 5000
+);
+
+const HEALTH_TIMEOUT = Number(
+  process.env.HEALTH_CHECK_TIMEOUT || 1500
+);
+
 const upstreamUrls = (
   process.env.UPSTREAM_URLS ||
   "http://127.0.0.1:4001,http://127.0.0.1:4002,http://127.0.0.1:4003"
@@ -97,7 +105,7 @@ async function checkHealth() {
         const response = await fetch(
           `${server.url}/health`,
           {
-            signal: AbortSignal.timeout(1500)
+            signal: AbortSignal.timeout(HEALTH_TIMEOUT)
           }
         );
 
@@ -124,11 +132,15 @@ export function startHealthChecks() {
     `Configured upstream servers: ${servers.length}`
   );
 
+  console.log(
+    `Health interval: ${HEALTH_INTERVAL}ms`
+  );
+
   async function run() {
     try {
       await checkHealth();
     } finally {
-      setTimeout(run, 5000);
+      setTimeout(run, HEALTH_INTERVAL);
     }
   }
 

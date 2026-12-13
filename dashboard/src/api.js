@@ -4,7 +4,7 @@ async function request(path, options = {}) {
     ...options,
     credentials: "same-origin",
     cache: "no-store",
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(100000),
   });
 
   const data = await response.json().catch(() => ({}));

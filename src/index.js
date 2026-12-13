@@ -175,6 +175,18 @@ async function loginRateLimiter(req, res, next) {
 // ========================================
 
 async function verifyCredentials(username, password) {
+  if (username !== "admin") {
+    return false;
+  }
+
+  // Cloud authentication
+  const cloudHash = process.env.ADMIN_PASSWORD_HASH;
+
+  if (cloudHash) {
+    return bcrypt.compare(password, cloudHash);
+  }
+
+  // Local authentication
   const contents = await readFile(
     config.authFile,
     "utf8"
@@ -197,12 +209,7 @@ async function verifyCredentials(username, password) {
     .trim()
     .replace(/^\$2y\$/, "$2b$");
 
-  const validPassword = await bcrypt.compare(
-    password,
-    hash
-  );
-
-  return username === "admin" && validPassword;
+  return bcrypt.compare(password, hash);
 }
 
 function requireSession(req, res, next) {

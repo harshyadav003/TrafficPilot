@@ -1,7 +1,11 @@
 node_modules
 dist
+
 .env
 .env.*
+
 .git
+.htpasswd
+
 *.log
 coverage
