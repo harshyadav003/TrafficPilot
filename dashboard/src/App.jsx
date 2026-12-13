@@ -1152,7 +1152,7 @@ setIsRefreshing(false);
             Automatic refresh every 5 seconds
           </span>
 
-        <span>© 2026 Harsh Yadav. All rights reserved.</span>
+        <span>© 2026 TrafficPilot. Developed by Harsh Yadav.</span>
         </footer>
 
       </main>
