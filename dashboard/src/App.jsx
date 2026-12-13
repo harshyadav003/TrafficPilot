@@ -128,11 +128,18 @@ function EmptyState({ message }) {
   );
 }
 
-function Dashboard({ onHome }) {
-  const [health, setHealth] = useState(null);
-  const [servers, setServers] = useState([]);
-  const [cache, setCache] = useState(null);
-  const [metrics, setMetrics] = useState(null);
+function formatDemoTime(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function Dashboard({ onHome, guest = false, demoSession = null }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { if (!guest) return; const timer = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(timer); }, [guest]);
+  const [liveHealth, setHealth] = useState(null);
+  const [liveServers, setServers] = useState([]);
+  const [liveCache, setCache] = useState(null);
+  const [liveMetrics, setMetrics] = useState(null);
 
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -160,7 +167,12 @@ setIsRefreshing(true);
         serverData,
         cacheData,
         metricsData,
-      ] = await Promise.all([
+      ] = guest ? await Promise.all([
+        api.getDemoHealth(),
+        api.getDemoServers(),
+        api.getDemoCacheStats(),
+        api.getDemoMetrics(),
+      ]) : await Promise.all([
         api.getHealth(),
         api.getServers(),
         api.getCacheStats(),
@@ -181,7 +193,7 @@ setIsRefreshing(true);
      refreshing.current = false;
 setIsRefreshing(false);
     }
-  }, []);
+  }, [guest]);
 
   // =====================================
   // AUTOMATIC POLLING
@@ -205,7 +217,7 @@ setIsRefreshing(false);
       active = false;
       clearTimeout(timer);
     };
-  }, [refresh]);
+  }, [refresh, guest]);
 
   // =====================================
   // INTERACTIVE TESTING
@@ -216,12 +228,12 @@ setIsRefreshing(false);
     setActionMessage("");
 
     try {
-      const data = await api.getProducts();
+      const data = guest ? await api.getDemoProducts() : await api.getProducts();
 
       setActionMessage(
         `Success | Source: ${data.source} | ` +
         `Original backend: ${data.servedBy} | ` +
-        `Products: ${data.products.length}`
+        `Products: ${Array.isArray(data.products) ? data.products.length : 0}`
       );
     } catch (err) {
       setActionMessage(`Request failed: ${err.message}`);
@@ -236,7 +248,7 @@ setIsRefreshing(false);
     setActionMessage("");
 
     try {
-      const result = await api.clearCache();
+      const result = guest ? await api.clearDemoCache() : await api.clearCache();
 
       setActionMessage(result.message);
     } catch (err) {
@@ -247,9 +259,47 @@ setIsRefreshing(false);
     }
   }
 
+  async function testDemoRateLimit() {
+    if (!guest || actionBusy) return;
+    setActionBusy(true);
+    setActionMessage("Sending eight real requests against your demo token bucket...");
+    try {
+      const outcomes = await Promise.allSettled(Array.from({ length: 8 }, () => api.getDemoProducts()));
+      const successful = outcomes.filter(o => o.status === "fulfilled").length;
+      const limited = outcomes.filter(o => o.status === "rejected" && o.reason?.status === 429).length;
+      setActionMessage(`${successful} succeeded · ${limited} rate-limited (HTTP 429). Your demo metrics are updated.`);
+    } catch (err) {
+      setActionMessage(`Rate-limit test failed: ${err.message}`);
+    } finally {
+      setActionBusy(false);
+      await refresh();
+    }
+  }
+
+  async function toggleDemoFailure() {
+    if (!guest || actionBusy) return;
+    setActionBusy(true);
+    try {
+      const result = await api.toggleDemoServer2();
+      setActionMessage(`${result.message}. Actual backend health is unchanged.`);
+    } catch (err) {
+      setActionMessage(`Demo fault test failed: ${err.message}`);
+    } finally {
+      setActionBusy(false);
+      await refresh();
+    }
+  }
+
   // =====================================
   // DERIVED METRICS
   // =====================================
+
+  const health = liveHealth;
+  const servers = liveServers;
+  const cache = liveCache;
+  const metrics = liveMetrics;
+  const timeLeft = guest && demoSession ? Math.max(0, demoSession.clientDeadline - now) : 0;
+  const virtualFailure = guest && servers.some(server => server.demoFaultInjected);
 
   const healthyServers = servers.filter(
     (server) => server.healthy
@@ -351,7 +401,7 @@ setIsRefreshing(false);
               {error
                 ? "MONITORING ERROR"
                 : health
-                ? "GATEWAY ONLINE"
+                ? (guest ? "LIVE DEMO ACTIVE" : "GATEWAY ONLINE")
                 : "CONNECTING"}
 
             </span>
@@ -377,6 +427,18 @@ setIsRefreshing(false);
 
       <main className="mx-auto max-w-[1600px] space-y-8 px-6 py-8">
 
+        {guest && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 text-blue-200">
+            <div>
+              <strong className="block">LIVE DEMO · Real backend, session-isolated controls</strong>
+              <p className="mt-1 text-xs text-slate-400">API, Redis and PostgreSQL are real. Demo cache, request metrics and fault injection are isolated; production settings remain unchanged.</p>
+            </div>
+            <div className="text-right" aria-live="polite">
+              <span className="block text-xs text-slate-400">Session time remaining</span>
+              <strong className={`font-mono text-3xl ${timeLeft <= 30000 ? "text-red-400" : "text-yellow-300"}`}>{formatDemoTime(timeLeft)}</strong>
+            </div>
+          </div>
+        )}
         {/* TITLE */}
 
         <div>
@@ -385,7 +447,7 @@ setIsRefreshing(false);
           </h2>
 
           <p className="mt-2 text-sm text-slate-400">
-            Live infrastructure, traffic and performance analytics
+            {guest ? "Live traffic generated in your own isolated demo session" : "Live infrastructure, traffic and performance analytics"}
           </p>
         </div>
 
@@ -403,6 +465,7 @@ setIsRefreshing(false);
             Displayed metrics may be stale.
           </div>
         )}
+
 
         {/* INFRASTRUCTURE METRICS */}
 
@@ -433,7 +496,7 @@ setIsRefreshing(false);
                 ? "Online"
                 : "Offline"
               : "--"}
-            subtitle="Cache infrastructure"
+            subtitle={guest ? "Live Redis · isolated key space" : "Cache infrastructure"}
             icon={Database}
             color="text-red-400"
           />
@@ -455,7 +518,7 @@ setIsRefreshing(false);
           <MetricCard
             title="Total API Requests"
             value={metrics?.totalRequests ?? "--"}
-            subtitle="Since gateway startup"
+            subtitle={guest ? "During this live demo" : "Since gateway startup"}
             icon={Activity}
             color="text-blue-400"
           />
@@ -621,7 +684,7 @@ setIsRefreshing(false);
 
         {/* LATENCY ANALYTICS */}
 
-        <Panel title="Live Request Latency" icon={Gauge}>
+        <Panel title={guest ? "Your Live Demo Latency" : "Live Request Latency"} icon={Gauge}>
 
           <div className="mb-6 grid grid-cols-2 gap-4">
 
@@ -970,7 +1033,7 @@ setIsRefreshing(false);
 
         {/* TESTING CONTROLS */}
 
-        <Panel title="Interactive API Testing" icon={Terminal}>
+        <Panel title={guest ? "Live Demo Controls" : "Interactive API Testing"} icon={Terminal}>
 
           <div className="flex flex-wrap gap-3">
 
@@ -994,11 +1057,22 @@ setIsRefreshing(false);
 
               <Trash2 size={16} />
 
-              Clear Products Cache
+              {guest ? "Clear My Demo Cache" : "Clear Products Cache"}
 
             </button>
 
+            {guest && (
+              <>
+                <button onClick={testDemoRateLimit} disabled={actionBusy}
+                  className="tp-secondary disabled:opacity-50">Test Rate Limiting (8 Requests)</button>
+                <button onClick={toggleDemoFailure} disabled={actionBusy}
+                  className="tp-secondary disabled:opacity-50">
+                  {virtualFailure ? "Restore Demo Server 2" : "Inject Demo Server 2 Failure"}
+                </button>
+              </>
+            )}
           </div>
+          {guest && <p className="mt-3 text-xs text-slate-400">These are real upstream reads. Failure injection only excludes Server 2 from your demo's routing; no physical server is stopped. Send requests to see failover. Rate limiting applies to this demo session.</p>}
 
           {actionMessage && (
 
@@ -1011,10 +1085,9 @@ setIsRefreshing(false);
           )}
 
         </Panel>
-
         {/* REQUEST LOGS */}
 
-        <Panel title="Recent Request Logs" icon={Terminal}>
+        <Panel title={guest ? "My Demo Request Logs" : "Recent Request Logs"} icon={Terminal}>
 
           <div className="overflow-x-auto">
 
@@ -1127,7 +1200,6 @@ setIsRefreshing(false);
           </div>
 
         </Panel>
-
         {/* FOOTER */}
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 py-5 text-xs text-slate-500">
@@ -1141,6 +1213,7 @@ setIsRefreshing(false);
             <Clock size={14} />
 
             Last updated: {
+              guest ? new Date(now).toLocaleTimeString() :
               lastUpdated
                 ? lastUpdated.toLocaleTimeString()
                 : "--"
@@ -1207,12 +1280,28 @@ function Home({ onOpen }) {
 }
 
 
-function Login({ onSuccess, onHome }) {
+function Login({ onSuccess, onHome, onGuest, demoNotice = "", cooldownUntil = 0 }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [demoClock, setDemoClock] = useState(Date.now());
+  useEffect(() => { const timer = setInterval(() => setDemoClock(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const demoCoolingDown = demoClock < cooldownUntil;
+
+  async function handleDemo() {
+    if (loading || demoCoolingDown) return;
+    setLoading(true);
+    setError("");
+    try {
+      await onGuest();
+    } catch (err) {
+      setError(err.status === 429 ? "Demo access has already been used. Try again after the 24-hour cooldown." : err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -1348,6 +1437,12 @@ function Login({ onSuccess, onHome }) {
           </button>
 
         </form>
+        <button type="button" className="tp-secondary mt-3 w-full" disabled={loading || demoCoolingDown}
+          onClick={handleDemo}>
+          {demoCoolingDown ? "Demo already used · 24h cooldown" : loading ? "Opening demo..." : "Launch 2:30 Live Demo →"}
+        </button>
+        <p className="mt-2 text-center text-xs text-slate-400">No credentials · Real API requests · One demo per visitor per 24 hours</p>
+        {demoNotice && <p className="mt-2 text-center text-sm text-yellow-300" role="status">{demoNotice}</p>}
 
         <div className="tp-login-security">
           <ShieldCheck size={16} />
@@ -1366,28 +1461,37 @@ function Login({ onSuccess, onHome }) {
 
 
 export default function App() {
-  const [dashboard, setDashboard] = useState(
-    () => window.location.hash === "#dashboard"
-  );
-
+  const [dashboard, setDashboard] = useState(() => window.location.hash === "#dashboard");
   const [authState, setAuthState] = useState("checking");
   const [authError, setAuthError] = useState("");
+  const [demoNotice, setDemoNotice] = useState("");
+  const [demoSession, setDemoSession] = useState(null);
+  const [cooldownUntil, setCooldownUntil] = useState(() => {
+    try { return Number(localStorage.getItem("trafficpilot.demo.cooldownUntil")) || 0; }
+    catch { return 0; }
+  });
   const [loggingOut, setLoggingOut] = useState(false);
 
   const checkSession = useCallback(async () => {
     setAuthState("checking");
     setAuthError("");
-
     try {
       const data = await api.getSession();
-
-      setAuthState(
-        data.authenticated
-          ? "authenticated"
-          : "anonymous"
-      );
+      if (data.role === "demo" && data.authenticated) {
+        setDemoSession({ expiresAt: data.expiresAt,
+          clientDeadline: Date.now() + data.remainingMs });
+        setAuthState("guest");
+      } else if (data.authenticated && data.role === "admin") {
+        setDemoSession(null);
+        setAuthState("authenticated");
+      } else {
+        setDemoSession(null);
+        setAuthState("anonymous");
+      }
     } catch (error) {
+      setDemoSession(null);
       if (error.status === 401) {
+        if (error.code === "DEMO_EXPIRED") setDemoNotice("Your 2:30 live demo has ended. The demo is now on cooldown.");
         setAuthState("anonymous");
       } else {
         setAuthState("error");
@@ -1397,143 +1501,107 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const sync = () => {
-      setDashboard(
-        window.location.hash === "#dashboard"
-      );
-    };
-
-    const unauthorized = () => {
+    const sync = () => setDashboard(window.location.hash === "#dashboard");
+    const unauthorized = event => {
+      setDemoSession(null);
+      if (event?.detail?.code === "DEMO_EXPIRED") {
+        setDemoNotice("Your 2:30 live demo has ended. The demo is now on cooldown.");
+      }
       setAuthState("anonymous");
     };
-
     window.addEventListener("hashchange", sync);
-
-    window.addEventListener(
-      "trafficpilot:unauthorized",
-      unauthorized
-    );
-
+    window.addEventListener("trafficpilot:unauthorized", unauthorized);
     return () => {
       window.removeEventListener("hashchange", sync);
-
-      window.removeEventListener(
-        "trafficpilot:unauthorized",
-        unauthorized
-      );
+      window.removeEventListener("trafficpilot:unauthorized", unauthorized);
     };
   }, []);
 
   useEffect(() => {
-    if (dashboard) {
-      checkSession();
-    }
+    if (dashboard) checkSession();
   }, [dashboard, checkSession]);
 
+  // Client timer is presentation only; Express independently enforces expiry.
+  useEffect(() => {
+    if (authState !== "guest" || !demoSession) return;
+    const timer = setInterval(() => {
+      if (Date.now() >= demoSession.clientDeadline) {
+        clearInterval(timer);
+        setDemoSession(null);
+        setAuthState("anonymous");
+        setDemoNotice("Your 2:30 live demo has ended. The demo is now on cooldown.");
+        api.logout().catch(() => {});
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [authState, demoSession]);
+
   function navigate(open) {
-    if (open) {
-      setAuthState("checking");
-    }
-
-    window.location.hash = open
-      ? "dashboard"
-      : "product";
-
+    if (open) setAuthState("checking");
+    window.location.hash = open ? "dashboard" : "product";
     setDashboard(open);
     window.scrollTo(0, 0);
   }
 
+  async function startGuest() {
+    const data = await api.startDemo();
+    const until = Date.now() + 86_400_000;
+    setCooldownUntil(until);
+    try { localStorage.setItem("trafficpilot.demo.cooldownUntil", String(until)); } catch { /* private browsing */ }
+    setDemoNotice("");
+    setDemoSession({ expiresAt: data.expiresAt,
+      clientDeadline: Date.now() + data.remainingMs });
+    setAuthState("guest");
+  }
+
   async function handleLogout() {
     if (loggingOut) return;
-
     setLoggingOut(true);
     setAuthError("");
-
     try {
       await api.logout();
+      setDemoSession(null);
       setAuthState("anonymous");
       navigate(false);
-    } catch (error) {
-      setAuthError(
-        "Logout failed. Please try again."
-      );
+    } catch {
+      setAuthError("Logout failed. Please try again.");
     } finally {
       setLoggingOut(false);
     }
   }
 
-  if (!dashboard) {
-    return <Home onOpen={() => navigate(true)} />;
-  }
+  if (!dashboard) return <Home onOpen={() => navigate(true)} />;
 
   if (authState === "checking") {
-    return (
-      <div className="tp-login-page">
-        <div className="tp-login-ambient" />
-
-        <div className="tp-login-card tp-login-status">
-          <span className="tp-login-spinner" />
-          <h2>Verifying session...</h2>
-        </div>
-      </div>
-    );
+    return <div className="tp-login-page"><div className="tp-login-ambient" />
+      <div className="tp-login-card tp-login-status"><span className="tp-login-spinner" /><h2>Verifying session...</h2></div>
+    </div>;
   }
 
   if (authState === "error") {
-    return (
-      <div className="tp-login-page">
-        <div className="tp-login-card tp-login-status">
-          <h2>Connection unavailable</h2>
-          <p>{authError}</p>
+    return <div className="tp-login-page"><div className="tp-login-card tp-login-status">
+      <h2>Connection unavailable</h2><p>{authError}</p>
+      <button className="tp-login-submit" onClick={checkSession}>Try again</button>
+      <button className="tp-secondary" onClick={() => navigate(false)}>Back to home</button>
+    </div></div>;
+  }
 
-          <button
-            className="tp-login-submit"
-            onClick={checkSession}
-          >
-            Try again
-          </button>
-
-          <button
-            className="tp-secondary"
-            onClick={() => navigate(false)}
-          >
-            Back to home
-          </button>
-        </div>
-      </div>
-    );
+  if (authState === "guest") {
+    return <Dashboard key="guest" guest demoSession={demoSession} onHome={() => navigate(false)} />;
   }
 
   if (authState !== "authenticated") {
-    return (
-      <Login
-        onSuccess={() => setAuthState("authenticated")}
-        onHome={() => navigate(false)}
-      />
-    );
+    return <Login onSuccess={() => { setDemoSession(null); setAuthState("authenticated"); }}
+      onGuest={startGuest} onHome={() => navigate(false)} demoNotice={demoNotice} cooldownUntil={cooldownUntil} />;
   }
 
-  return (
-    <>
-      <Dashboard onHome={() => navigate(false)} />
-
-      <div className="tp-logout-container">
-
-        {authError && (
-          <div className="tp-login-error" role="alert">
-            {authError}
-          </div>
-        )}
-
-        <button
-          className="tp-logout"
-          onClick={handleLogout}
-          disabled={loggingOut}
-        >
-          {loggingOut ? "Signing out..." : "Sign out"}
-        </button>
-
-      </div>
-    </>
-  );
+  return <>
+    <Dashboard key="admin" onHome={() => navigate(false)} />
+    <div className="tp-logout-container">
+      {authError && <div className="tp-login-error" role="alert">{authError}</div>}
+      <button className="tp-logout" onClick={handleLogout} disabled={loggingOut}>
+        {loggingOut ? "Signing out..." : "Sign out"}
+      </button>
+    </div>
+  </>;
 }

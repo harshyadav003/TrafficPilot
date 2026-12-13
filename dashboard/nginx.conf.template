@@ -1,143 +1,107 @@
-
 server {
     listen 80;
     server_name _;
-
     root /usr/share/nginx/html;
     index index.html;
-
     server_tokens off;
     proxy_connect_timeout 5s;
-proxy_send_timeout 100s;
-proxy_read_timeout 100s;
-
+    proxy_send_timeout 100s;
+    proxy_read_timeout 100s;
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header Authorization "";
-
-    # Public homepage and React routing
-
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    # Authentication endpoints
-
+    proxy_set_header X-Real-IP $remote_addr;
+    location / { try_files $uri $uri/ /index.html; }
     location = /auth/login {
-        limit_except POST {
-            deny all;
-        }
-
+        limit_except POST { deny all; }
         proxy_pass http://gateway:4000/auth/login;
     }
-
+    location = /auth/demo/start {
+        limit_except POST { deny all; }
+        proxy_pass http://gateway:4000/auth/demo/start;
+    }
     location = /auth/session {
-        limit_except GET {
-            deny all;
-        }
-
+        limit_except GET { deny all; }
         proxy_pass http://gateway:4000/auth/session;
     }
-
     location = /auth/logout {
-        limit_except POST {
-            deny all;
-        }
-
+        limit_except POST { deny all; }
         proxy_pass http://gateway:4000/auth/logout;
     }
-
-    # Internal session verification
-
     location = /internal/auth {
         internal;
-
         proxy_pass http://gateway:4000/auth/verify;
-
         proxy_pass_request_body off;
         proxy_set_header Content-Length "";
         proxy_set_header Cookie $http_cookie;
     }
-
-    # Protected monitoring endpoints
-
+    # Explicit allowlist of backend-authorized demo endpoints.
+    location = /demo/health {
+        limit_except GET { deny all; }
+        proxy_pass http://gateway:4000/demo/health;
+    }
+    location = /demo/servers {
+        limit_except GET { deny all; }
+        proxy_pass http://gateway:4000/demo/servers;
+    }
+    location = /demo/metrics {
+        limit_except GET { deny all; }
+        proxy_pass http://gateway:4000/demo/metrics;
+    }
+    location = /demo/cache/stats {
+        limit_except GET { deny all; }
+        proxy_pass http://gateway:4000/demo/cache/stats;
+    }
+    location = /demo/api/products {
+        limit_except GET { deny all; }
+        proxy_pass http://gateway:4000/demo/api/products;
+    }
+    location = /demo/cache/products {
+        limit_except DELETE { deny all; }
+        proxy_pass http://gateway:4000/demo/cache/products;
+    }
+    location = /demo/server2/toggle {
+        limit_except POST { deny all; }
+        proxy_pass http://gateway:4000/demo/server2/toggle;
+    }
+    location /demo/ { return 403; }
     location = /monitor/health {
         auth_request /internal/auth;
-
-        limit_except GET {
-            deny all;
-        }
-
+        limit_except GET { deny all; }
         proxy_pass http://gateway:4000/health;
     }
-
     location = /monitor/servers {
         auth_request /internal/auth;
-
-        limit_except GET {
-            deny all;
-        }
-
+        limit_except GET { deny all; }
         proxy_pass http://gateway:4000/servers;
         proxy_set_header x-admin-key "${ADMIN_API_KEY}";
     }
-
     location = /monitor/metrics {
         auth_request /internal/auth;
-
-        limit_except GET {
-            deny all;
-        }
-
+        limit_except GET { deny all; }
         proxy_pass http://gateway:4000/metrics;
         proxy_set_header x-admin-key "${ADMIN_API_KEY}";
     }
-
     location = /monitor/cache/stats {
         auth_request /internal/auth;
-
-        limit_except GET {
-            deny all;
-        }
-
+        limit_except GET { deny all; }
         proxy_pass http://gateway:4000/cache/stats;
         proxy_set_header x-admin-key "${ADMIN_API_KEY}";
     }
-
     location = /monitor/cache/products {
         auth_request /internal/auth;
-
-        limit_except DELETE {
-            deny all;
-        }
-
+        limit_except DELETE { deny all; }
         proxy_pass http://gateway:4000/cache/products;
         proxy_set_header x-admin-key "${ADMIN_API_KEY}";
     }
-
     location = /monitor/api/products {
         auth_request /internal/auth;
-
-        limit_except GET {
-            deny all;
-        }
-
+        limit_except GET { deny all; }
         proxy_pass http://gateway:4000/api/products;
         proxy_set_header x-api-key "${API_KEY}";
     }
-
-    # Block undefined routes
-
-    location /monitor/ {
-        return 403;
-    }
-
-    location /auth/ {
-        return 403;
-    }
-
-    # Nginx health endpoint
-
+    location /monitor/ { return 403; }
+    location /auth/ { return 403; }
     location = /health {
         access_log off;
         return 200 "OK";
