@@ -126,8 +126,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 100px 24px;
-  overflow: hidden;
+  padding: 48px 20px 16px;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: clip;
   background: #0c0d10;
   color: #f1f3f9;
   font-family: Inter, sans-serif;
@@ -159,8 +161,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
 
 .tp-login-back {
   position: absolute;
-  top: 32px;
-  left: 40px;
+  top: 16px;
+  left: 24px;
   background: transparent;
   border: none;
   color: #a6b9ff;
@@ -183,7 +185,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
   position: relative;
   width: 100%;
   max-width: 440px;
-  padding: 36px;
+  padding: 24px 30px;
+  box-sizing: border-box;
+  flex-shrink: 0;
   border: 1px solid transparent;
   border-radius: 22px;
 
@@ -233,7 +237,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
   font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.7px;
@@ -241,13 +245,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
 
 .tp-login-brand img {
   width: auto;
-  height: 62px;
+  height: 48px;
   object-fit: contain;
 }
 
 .tp-login-heading {
   text-align: center;
-  margin-bottom: 30px;
+  margin-bottom: 16px;
 }
 
 .tp-login-eyebrow {
@@ -258,8 +262,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
 }
 
 .tp-login-heading h1 {
-  margin: 12px 0 8px;
-  font-size: 32px;
+  margin: 6px 0 4px;
+  font-size: 30px;
   font-weight: 600;
   letter-spacing: -1.5px;
 }
@@ -273,7 +277,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
 .tp-login-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .tp-login-form label {
@@ -288,7 +292,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
   background: #0c0d10;
   border: 1px solid #30333e;
   border-radius: 9px;
-  padding: 14px;
+  padding: 11px 14px;
+  min-height: 44px;
   color: #f1f3f9;
   font-size: 14px;
   outline: none;
@@ -330,8 +335,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
   justify-content: center;
   gap: 10px;
   width: 100%;
-  padding: 14px;
-  margin-top: 10px;
+  padding: 11px 14px;
+  min-height: 44px;
+  margin-top: 4px;
   border: 1px solid #5274d5;
   border-radius: 9px;
   background: #365ccb;
@@ -368,8 +374,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 26px;
-  padding-top: 20px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid #292b35;
   color: #9298a8;
   font-size: 11px;
@@ -380,10 +386,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
 }
 
 .tp-login-footer {
-  position: absolute;
-  bottom: 24px;
-  left: 20px;
-  right: 20px;
+  position: static;
+  margin-top: 14px;
   text-align: center;
   color: #737989;
   font-size: 11px;
@@ -449,12 +453,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
 
 @media (max-width: 480px) {
   .tp-login-card {
-    padding: 26px 22px;
+    padding: 20px 22px;
     border-radius: 16px;
   }
 
   .tp-login-back {
-    top: 24px;
+    top: 14px;
     left: 24px;
   }
 

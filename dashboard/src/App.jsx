@@ -1357,8 +1357,8 @@ function Login({ onSuccess, onHome }) {
       </div>
 
       <footer className="tp-login-footer">
-        © 2026 Harsh Yadav. All rights reserved.
-      </footer>
+  © 2026 TrafficPilot. Developed by Harsh Yadav.
+</footer>
 
     </div>
   );
