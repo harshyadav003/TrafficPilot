@@ -17,7 +17,10 @@ const ADMIN_API_KEY = process.env.ADMIN_API_KEY;
 const GATEWAY_URL =
   process.env.GATEWAY_URL || "http://127.0.0.1:4000";
 
-if (!API_KEY || !ADMIN_API_KEY) {
+if (
+  process.argv.includes("dev") &&
+  (!API_KEY || !ADMIN_API_KEY)
+) {
   throw new Error("Missing gateway credentials");
 }
 

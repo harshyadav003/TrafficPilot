@@ -3,9 +3,6 @@ name: nexusgate
 
 x-backend: &backend
   image: nexusgate-backend:local
-  build:
-    context: .
-    dockerfile: Dockerfile
   env_file:
     - .env
   restart: unless-stopped
@@ -17,17 +14,12 @@ x-upstream: &upstream
     postgres:
       condition: service_healthy
   healthcheck:
-    test:
-      - CMD
-      - node
-      - -e
-      - "fetch('http://127.0.0.1:4001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+    test: [CMD, node, -e, "fetch('http://127.0.0.1:4001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
     interval: 10s
     timeout: 5s
     retries: 5
 
 services:
-
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -39,9 +31,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test:
-        - CMD-SHELL
-        - pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB
+      test: [CMD-SHELL, pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -87,6 +77,9 @@ services:
 
   gateway:
     <<: *backend
+    build:
+      context: .
+      dockerfile: Dockerfile
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
@@ -94,6 +87,9 @@ services:
       REDIS_URL: redis://redis:6379
       UPSTREAM_URLS: http://server-1:4001,http://server-2:4001,http://server-3:4001
       ENABLE_SIMULATION: "false"
+      AUTH_FILE: /app/.htpasswd
+    volumes:
+      - ./dashboard/.htpasswd:/app/.htpasswd:ro
     ports:
       - "127.0.0.1:4000:4000"
     depends_on:
@@ -106,11 +102,7 @@ services:
       server-3:
         condition: service_healthy
     healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -123,10 +115,11 @@ services:
     env_file:
       - .env
     environment:
-      DASHBOARD_HOST: 0.0.0.0
       GATEWAY_URL: http://gateway:4000
+    volumes:
+      - ./dashboard/.htpasswd:/etc/nginx/.htpasswd:ro
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:8080:80"
     depends_on:
       gateway:
         condition: service_healthy

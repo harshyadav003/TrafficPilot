@@ -1,5 +1,4 @@
-
-FROM node:24-alpine
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -13,12 +12,16 @@ RUN npm ci
 
 COPY . .
 
-RUN chown -R node:node /app/dashboard
+RUN npm run build
 
-ENV DASHBOARD_HOST=0.0.0.0
+FROM nginx:alpine
 
-USER node
+COPY --from=builder /app/dashboard/dist /usr/share/nginx/html
 
-EXPOSE 5173
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 
-CMD ["npm", "run", "dev"]
+ENV NGINX_ENVSUBST_FILTER="^(API_KEY|ADMIN_API_KEY)$"
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

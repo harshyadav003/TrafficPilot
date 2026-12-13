@@ -113,3 +113,364 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offs
     animation: none;
   }
 }
+
+
+/* ========================================
+   TRAFFICPILOT AUTHENTICATION
+======================================== */
+
+.tp-login-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 100px 24px;
+  overflow: hidden;
+  background: #0c0d10;
+  color: #f1f3f9;
+  font-family: Inter, sans-serif;
+}
+
+.tp-login-ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 25% 20%,
+      #354c9144,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 80% 75%,
+      #35265f55,
+      transparent 50%
+    );
+  animation: tpLoginAmbient 10s ease-in-out infinite alternate;
+}
+
+@keyframes tpLoginAmbient {
+  from { opacity: 0.6; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+
+.tp-login-back {
+  position: absolute;
+  top: 32px;
+  left: 40px;
+  background: transparent;
+  border: none;
+  color: #a6b9ff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.tp-login-back:hover {
+  color: white;
+}
+
+@property --tp-login-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.tp-login-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 36px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+
+  background:
+    linear-gradient(
+      #15171d,
+      #111318
+    ) padding-box,
+    conic-gradient(
+      from var(--tp-login-angle),
+      #292b35 0%,
+      #292b35 35%,
+      #365ccb 55%,
+      #a6b9ff 70%,
+      #c084fc 85%,
+      #292b35 100%
+    ) border-box;
+
+  box-shadow:
+    0 0 45px #365ccb20,
+    0 20px 80px #00000066;
+
+  animation:
+    tpLoginBorder 5s linear infinite,
+    tpLoginEnter 0.6s ease-out;
+}
+
+@keyframes tpLoginBorder {
+  to {
+    --tp-login-angle: 360deg;
+  }
+}
+
+@keyframes tpLoginEnter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tp-login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 30px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+}
+
+.tp-login-brand img {
+  width: auto;
+  height: 62px;
+  object-fit: contain;
+}
+
+.tp-login-heading {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.tp-login-eyebrow {
+  color: #a6b9ff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.tp-login-heading h1 {
+  margin: 12px 0 8px;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -1.5px;
+}
+
+.tp-login-heading p {
+  color: #9298a8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.tp-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tp-login-form label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #d4d8e3;
+}
+
+.tp-login-form input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0c0d10;
+  border: 1px solid #30333e;
+  border-radius: 9px;
+  padding: 14px;
+  color: #f1f3f9;
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.tp-login-form input::placeholder {
+  color: #666d7d;
+}
+
+.tp-login-form input:focus {
+  border-color: #7896ff;
+  box-shadow: 0 0 0 3px #365ccb26;
+}
+
+.tp-password-wrapper {
+  position: relative;
+}
+
+.tp-password-wrapper input {
+  padding-right: 65px;
+}
+
+.tp-password-toggle {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #a6b9ff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tp-login-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: 1px solid #5274d5;
+  border-radius: 9px;
+  background: #365ccb;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tp-login-submit:hover:not(:disabled) {
+  background: #4770e2;
+  box-shadow: 0 0 25px #365ccb55;
+  transform: translateY(-1px);
+}
+
+.tp-login-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tp-login-error {
+  padding: 12px;
+  border: 1px solid #ef444455;
+  border-radius: 8px;
+  background: #ef444411;
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tp-login-security {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #292b35;
+  color: #9298a8;
+  font-size: 11px;
+}
+
+.tp-login-security svg {
+  color: #a6b9ff;
+}
+
+.tp-login-footer {
+  position: absolute;
+  bottom: 24px;
+  left: 20px;
+  right: 20px;
+  text-align: center;
+  color: #737989;
+  font-size: 11px;
+}
+
+.tp-login-spinner {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  border: 2px solid #ffffff33;
+  border-top-color: #a6b9ff;
+  border-radius: 50%;
+  animation: tpLoginSpin 0.7s linear infinite;
+}
+
+@keyframes tpLoginSpin {
+  to { transform: rotate(360deg); }
+}
+
+.tp-login-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.tp-login-status h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tp-login-status p {
+  font-size: 13px;
+  color: #9298a8;
+}
+
+.tp-logout-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tp-logout {
+  padding: 11px 20px;
+  border: 1px solid #3a4050;
+  border-radius: 8px;
+  background: #15171d;
+  color: #d4d8e3;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 8px 30px #00000044;
+}
+
+.tp-logout:hover {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+@media (max-width: 480px) {
+  .tp-login-card {
+    padding: 26px 22px;
+    border-radius: 16px;
+  }
+
+  .tp-login-back {
+    top: 24px;
+    left: 24px;
+  }
+
+  .tp-login-heading h1 {
+    font-size: 28px;
+  }
+
+  .tp-logout-container {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-login-card,
+  .tp-login-ambient {
+    animation: none;
+  }
+}

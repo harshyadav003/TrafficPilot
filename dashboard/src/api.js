@@ -1,30 +1,74 @@
+
 async function request(path, options = {}) {
-  const response = await fetch(`/monitor${path}`, {
+  const response = await fetch(path, {
     ...options,
+    credentials: "same-origin",
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
 
+  const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    throw new Error(`Request failed: HTTP ${response.status}`);
+    if (
+      response.status === 401 &&
+      path.startsWith("/monitor/")
+    ) {
+      window.dispatchEvent(
+        new Event("trafficpilot:unauthorized")
+      );
+    }
+
+    const error = new Error(
+      data.error ||
+      `Request failed: HTTP ${response.status}`
+    );
+
+    error.status = response.status;
+    throw error;
   }
 
-  return response.json();
+  return data;
 }
 
 export const api = {
-  getHealth: () => request("/health"),
+  login: (username, password) =>
+    request("/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        username,
+        password,
+      }),
+    }),
 
-  getServers: () => request("/servers"),
+  getSession: () =>
+    request("/auth/session"),
 
-  getCacheStats: () => request("/cache/stats"),
+  logout: () =>
+    request("/auth/logout", {
+      method: "POST",
+    }),
 
-  getMetrics: () => request("/metrics"),
+  getHealth: () =>
+    request("/monitor/health"),
 
-  getProducts: () => request("/api/products"),
+  getServers: () =>
+    request("/monitor/servers"),
+
+  getCacheStats: () =>
+    request("/monitor/cache/stats"),
+
+  getMetrics: () =>
+    request("/monitor/metrics"),
+
+  getProducts: () =>
+    request("/monitor/api/products"),
 
   clearCache: () =>
-    request("/cache/products", {
+    request("/monitor/cache/products", {
       method: "DELETE",
     }),
 };

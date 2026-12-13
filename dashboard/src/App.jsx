@@ -1194,17 +1194,334 @@ function Home({ onOpen }) {
   );
 }
 
+
+function Login({ onSuccess, onHome }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleLogin(event) {
+    event.preventDefault();
+
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      await api.login(username.trim(), password);
+      setPassword("");
+      onSuccess();
+    } catch (err) {
+      setError(
+        err.status === 429
+          ? "Too many attempts. Please try again later."
+          : err.message
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="tp-login-page">
+
+      <div className="tp-login-ambient" />
+
+      <button
+        className="tp-login-back"
+        onClick={onHome}
+      >
+        ← Back to home
+      </button>
+
+      <div className="tp-login-card">
+
+        <div className="tp-login-brand">
+          <img
+            src="/logo.png"
+            alt="TrafficPilot"
+          />
+          <span>TrafficPilot</span>
+        </div>
+
+        <div className="tp-login-heading">
+          <span className="tp-login-eyebrow">
+            INFRASTRUCTURE CONSOLE
+          </span>
+
+          <h1>Welcome back.</h1>
+
+          <p>
+            Sign in to take control of your traffic.
+          </p>
+        </div>
+
+        <form
+          className="tp-login-form"
+          onSubmit={handleLogin}
+        >
+
+          <label htmlFor="login-username">
+            Username
+          </label>
+
+          <input
+            id="login-username"
+            type="text"
+            placeholder="Enter your username"
+            autoComplete="username"
+            value={username}
+            onChange={e => setUsername(e.target.value)}
+            required
+            disabled={loading}
+          />
+
+          <label htmlFor="login-password">
+            Password
+          </label>
+
+          <div className="tp-password-wrapper">
+
+            <input
+              id="login-password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              disabled={loading}
+            />
+
+            <button
+              type="button"
+              className="tp-password-toggle"
+              onClick={() => setShowPassword(v => !v)}
+              aria-label={
+                showPassword
+                  ? "Hide password"
+                  : "Show password"
+              }
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+
+          </div>
+
+          {error && (
+            <div
+              className="tp-login-error"
+              role="alert"
+            >
+              {error}
+            </div>
+          )}
+
+          <button
+            className="tp-login-submit"
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <span className="tp-login-spinner" />
+                Authenticating...
+              </>
+            ) : (
+              "Sign in to dashboard →"
+            )}
+          </button>
+
+        </form>
+
+        <div className="tp-login-security">
+          <ShieldCheck size={16} />
+          Secure session authentication
+        </div>
+
+      </div>
+
+      <footer className="tp-login-footer">
+        © 2026 Harsh Yadav. All rights reserved.
+      </footer>
+
+    </div>
+  );
+}
+
+
 export default function App() {
-  const [dashboard, setDashboard] = useState(() => window.location.hash === "#dashboard");
-  useEffect(() => {
-    const sync = () => setDashboard(window.location.hash === "#dashboard");
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+  const [dashboard, setDashboard] = useState(
+    () => window.location.hash === "#dashboard"
+  );
+
+  const [authState, setAuthState] = useState("checking");
+  const [authError, setAuthError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const checkSession = useCallback(async () => {
+    setAuthState("checking");
+    setAuthError("");
+
+    try {
+      const data = await api.getSession();
+
+      setAuthState(
+        data.authenticated
+          ? "authenticated"
+          : "anonymous"
+      );
+    } catch (error) {
+      if (error.status === 401) {
+        setAuthState("anonymous");
+      } else {
+        setAuthState("error");
+        setAuthError(error.message);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      setDashboard(
+        window.location.hash === "#dashboard"
+      );
+    };
+
+    const unauthorized = () => {
+      setAuthState("anonymous");
+    };
+
+    window.addEventListener("hashchange", sync);
+
+    window.addEventListener(
+      "trafficpilot:unauthorized",
+      unauthorized
+    );
+
+    return () => {
+      window.removeEventListener("hashchange", sync);
+
+      window.removeEventListener(
+        "trafficpilot:unauthorized",
+        unauthorized
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    if (dashboard) {
+      checkSession();
+    }
+  }, [dashboard, checkSession]);
+
   function navigate(open) {
-    window.location.hash = open ? "dashboard" : "product";
+    if (open) {
+      setAuthState("checking");
+    }
+
+    window.location.hash = open
+      ? "dashboard"
+      : "product";
+
     setDashboard(open);
     window.scrollTo(0, 0);
   }
-  return dashboard ? <Dashboard onHome={() => navigate(false)}/> : <Home onOpen={() => navigate(true)}/>;
+
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setAuthError("");
+
+    try {
+      await api.logout();
+      setAuthState("anonymous");
+      navigate(false);
+    } catch (error) {
+      setAuthError(
+        "Logout failed. Please try again."
+      );
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  if (!dashboard) {
+    return <Home onOpen={() => navigate(true)} />;
+  }
+
+  if (authState === "checking") {
+    return (
+      <div className="tp-login-page">
+        <div className="tp-login-ambient" />
+
+        <div className="tp-login-card tp-login-status">
+          <span className="tp-login-spinner" />
+          <h2>Verifying session...</h2>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState === "error") {
+    return (
+      <div className="tp-login-page">
+        <div className="tp-login-card tp-login-status">
+          <h2>Connection unavailable</h2>
+          <p>{authError}</p>
+
+          <button
+            className="tp-login-submit"
+            onClick={checkSession}
+          >
+            Try again
+          </button>
+
+          <button
+            className="tp-secondary"
+            onClick={() => navigate(false)}
+          >
+            Back to home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState !== "authenticated") {
+    return (
+      <Login
+        onSuccess={() => setAuthState("authenticated")}
+        onHome={() => navigate(false)}
+      />
+    );
+  }
+
+  return (
+    <>
+      <Dashboard onHome={() => navigate(false)} />
+
+      <div className="tp-logout-container">
+
+        {authError && (
+          <div className="tp-login-error" role="alert">
+            {authError}
+          </div>
+        )}
+
+        <button
+          className="tp-logout"
+          onClick={handleLogout}
+          disabled={loggingOut}
+        >
+          {loggingOut ? "Signing out..." : "Sign out"}
+        </button>
+
+      </div>
+    </>
+  );
 }
