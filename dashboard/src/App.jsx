@@ -1189,7 +1189,7 @@ function Home({ onOpen }) {
       </div></section>
       <section className="tp-features" id="features"><div className="tp-wrap"><h2>Everything your APIs need to stay reliable.</h2><p>A practical toolkit for managing backend traffic.</p><div className="tp-feature-grid">{[["Distribute traffic","Balance requests across multiple backend servers."],["Protect services","Limit excessive requests and isolate failing servers."],["Respond faster","Cache repeated responses and monitor API performance."]].map(([title,description],i)=><article key={title}><span>0{i+1}</span><h3>{title}</h3><p>{description}</p></article>)}</div></div></section>
       <section className="tp-cta"><div className="tp-wrap"><h2>See your infrastructure in action.</h2><p>Explore server health, live requests and cache performance.</p><button className="tp-secondary" onClick={onOpen}>Open monitoring dashboard →</button></div></section>
-      <footer className="tp-footer"><div className="tp-wrap"><strong>TrafficPilot</strong><p>Built for developers. Designed for reliability.</p><small>© 2026 Harsh Yadav. All rights reserved.</small></div></footer>
+      <footer className="tp-footer"><div className="tp-wrap"><strong>TrafficPilot</strong><p>Built for developers. Designed for reliability.</p><small>TrafficPilot. Developed by Harsh Yadav.</small></div></footer>
     </div>
   );
 }
