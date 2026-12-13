@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "./App.css";
+:root { font-family: Inter, system-ui, sans-serif; color: #f1f3f9; background: #0c0d10; color-scheme: dark; -webkit-font-smoothing: antialiased; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; }
+button:focus-visible, a:focus-visible { outline: 2px solid #a6b9ff; outline-offset: 4px; }
+::selection { background: #365ccb; color: white; }
+.tp-home { background: #0c0d10; line-height: 1.55; }
+.tp-wrap { max-width: 1440px; margin: auto; padding-inline: clamp(22px,5.5vw,80px); }
+.tp-nav { border-bottom: 1px solid #ffffff0c; background: #101114; }
+.tp-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 76px;
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+.tp-brand { display: inline-flex; align-items: center; gap: 10px; color: #a6b9ff; font-size: 24px; font-weight: 650; letter-spacing: -.7px; }
+.tp-nav nav { display: flex; gap: 26px; color: #a8b0c2; font-size: 14px; }
+.tp-nav a:hover { color: white; }
+.tp-primary,.tp-secondary { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 6px; font-size: 14px; font-weight: 600; transition: background .2s, transform .2s; }
+.tp-primary { background: #365ccb; color: white; }
+.tp-primary:hover { background: #4770e2; transform: translateY(-2px); }
+.tp-secondary { color: #a6b9ff; background: #15171d; }
+.tp-secondary:hover { background: #242943; }
+.tp-hero { position: relative; isolation: isolate; overflow: hidden; padding-block: 92px; }
+.tp-glow { position: absolute; inset: -20%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 48% 50%, #354c9155, transparent 40%), radial-gradient(ellipse at 75% 40%, #35265f55, transparent 35%); filter: blur(30px); animation: ambient 12s ease-in-out infinite alternate; }
+@keyframes ambient { from { transform: translateX(-3%); opacity: .7; } to { transform: translateX(3%); opacity: 1; } }
+.tp-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.tp-eyebrow { font-size: 11px; letter-spacing: 1px; font-weight: 600; color: #a6b9ff; margin-bottom: 20px; }
+.tp-home h1 { font-size: clamp(42px,5vw,68px); line-height: 1.12; font-weight: 650; letter-spacing: -2px; }
+.tp-lead { font-size: 19px; color: #a8b0c2; margin-block: 22px; max-width: 530px; }
+.tp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.tp-architecture { padding: 24px; border-radius: 12px; background: #101114bb; border: 1px solid #ffffff0b; }
+.tp-architecture h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+.tp-client,.tp-gateway { text-align: center; padding: 12px; border-radius: 6px; margin-bottom: 10px; }
+.tp-client { background: #191c25; color: #a6b9ff; font-size: 14px; }
+.tp-gateway { background: #365ccb; font-weight: 600; }
+.tp-servers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.tp-servers > div { background: #191c25; padding: 12px; border-radius: 5px; }
+.tp-servers strong,.tp-servers small { display: block; }
+.tp-servers strong { font-size: 14px; }
+.tp-servers small,.tp-architecture p { color: #a8b0c2; font-size: 12px; }
+.tp-architecture p { margin-top: 12px; }
+.tp-features { background: #101114; padding-block: 64px; }
+.tp-home h2 { font-size: clamp(25px,3vw,36px); font-weight: 600; letter-spacing: -.8px; line-height: 1.3; }
+.tp-features .tp-wrap > p,.tp-cta p { color: #a8b0c2; margin-top: 12px; }
+.tp-feature-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; margin-top: 24px; }
+.tp-feature-grid article { padding: 24px; background: #15171d; border-radius: 8px; border: 1px solid #ffffff08; transition: transform .2s,border-color .2s; }
+.tp-feature-grid article:hover { transform: translateY(-3px); border-color: #a6b9ff44; }
+.tp-feature-grid span { color: #a6b9ff; font-size: 25px; font-weight: 600; }
+.tp-feature-grid h3 { font-size: 21px; font-weight: 600; margin-block: 12px 8px; }
+.tp-feature-grid p { color: #a8b0c2; font-size: 15px; }
+.tp-cta { text-align: center; background: linear-gradient(115deg,#131a30,#21182f); padding-block: 70px; }
+.tp-cta button { margin-top: 24px; }
+.tp-footer { padding-block: 42px; background: #101114; }
+.tp-footer strong { color: #a6b9ff; font-size: 21px; }
+.tp-footer p,.tp-footer small { color: #a8b0c2; font-size: 13px; margin-top: 8px; }
+.tp-dashboard { background: radial-gradient(ellipse at 50% 0%,#222440 0%,#0c0d10 45%); }
+.tp-dashboard .bg-slate-900\/60,.tp-dashboard .bg-slate-900\/40 { background-color: #15171de8; }
+.tp-dashboard .bg-slate-950,.tp-dashboard .bg-slate-950\/70 { background-color: #101114; }
+.tp-dashboard .bg-slate-950\/95 { background-color: #101114f5; }
+.tp-dashboard .border-slate-800,.tp-dashboard .border-slate-800\/60 { border-color: #ffffff12; }
+.tp-dashboard .text-slate-500 { color: #a0a6b5; }
+.tp-dashboard .text-blue-400 { color: #a6b9ff; }
+.tp-dashboard .bg-blue-600 { background-color: #365ccb; }
+@media(max-width: 850px) { .tp-hero-grid,.tp-feature-grid { grid-template-columns: 1fr; gap: 24px; } .tp-hero { padding-block: 56px; } .tp-nav nav { order: 3; width: 100%; flex-wrap: wrap; gap: 18px; } }
+@media(max-width: 480px) { .tp-nav-inner { gap: 12px; } .tp-brand { font-size: 20px; } .tp-primary,.tp-secondary { padding: 10px 12px; } .tp-architecture { padding: 14px; } .tp-servers > div { padding: 8px; } }
+@media(prefers-reduced-motion: reduce) { .tp-glow { animation: none; } .tp-home * { transition: none !important; } }
+@property --glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.tp-architecture.glow-active {
+  border: 2px solid transparent;
+
+  background:
+    linear-gradient(#131419, #131419) padding-box,
+    conic-gradient(
+      from var(--glow-angle),
+      #292b35 0%,
+      #292b35 40%,
+      #365ccb 60%,
+      #a6b9ff 75%,
+      #c084fc 85%,
+      #292b35 100%
+    ) border-box;
+
+  animation: trafficBorder 3s linear infinite;
+
+  box-shadow:
+    0 0 25px #a6b9ff44,
+    0 0 50px #9970ff22;
+}
+
+@keyframes trafficBorder {
+  from {
+    --glow-angle: 0deg;
+  }
+
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-architecture.glow-active {
+    animation: none;
+  }
+}
